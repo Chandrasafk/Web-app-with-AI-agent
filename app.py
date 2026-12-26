@@ -48,7 +48,7 @@ def add_task():
     data = request.get_json(silent=True) or {}
     title = (request.form.get('title') or data.get('title') or '').strip()
     if not title:
-        if request.is_json or request.headers.get('Accept') == 'application/json':
+        if request.is_json or request.headers.get('Accept') == 'application/json':      # noqa: E501
             return jsonify({"error": "title is required"}), 400
         return ("""<html>
         <body>
@@ -64,9 +64,8 @@ def add_task():
             task_id = cursor.lastrowid
         conn.commit()
 
-        if request.is_json or request.headers.get('Accept') == 'application/json':
-            return jsonify({"id": task_id, "title": title, "status": "added"}), 201
-
+        if request.is_json or request.headers.get('Accept') == 'application/json':      # noqa: E501
+            return jsonify({"id": task_id, "title": title, "status": "added"}), 201     # noqa: E501
         return ("""<html>
         <body>
         <p>Task added.</p>
