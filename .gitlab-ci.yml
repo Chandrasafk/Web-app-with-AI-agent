@@ -67,11 +67,13 @@ deploy_ec2:
     - chmod 600 "$EC2_SSH_KEY"
     - ssh-keyscan -H "$EC2_HOST" >> ~/.ssh/known_hosts
   script:
-    - ssh -i "$EC2_SSH_KEY" ec2-user@"$EC2_HOST" "mkdir -p ~/app"
-    - scp -i "$EC2_SSH_KEY" compose.yaml ec2-user@"$EC2_HOST":~/app/compose.yaml
-    - >
-      ssh -i "$EC2_SSH_KEY" ec2-user@"$EC2_HOST"
-      "umask 077 && cat <<EOF > ~/app/.env
+    - |
+      ssh -i "$EC2_SSH_KEY" "ec2-user@${EC2_HOST}" "mkdir -p ~/app"
+      scp -i "$EC2_SSH_KEY" compose.yaml "ec2-user@${EC2_HOST}:~/app/compose.yaml"
+      ssh -i "$EC2_SSH_KEY" "ec2-user@${EC2_HOST}" <<EOF
+      set -e
+      umask 077
+      cat <<'ENVEOF' > ~/app/.env
       DOCKERHUB_USERNAME=${DOCKERHUB_USERNAME}
       GEMINI_API_KEY=${GEMINI_API_KEY}
       GEMINI_MODEL=${GEMINI_MODEL}
@@ -79,7 +81,8 @@ deploy_ec2:
       DB_HOST=${DB_HOST}
       DB_USER=${DB_USER}
       DB_PASSWORD=${DB_PASSWORD}
+      ENVEOF
+      cd ~/app
+      IMAGE_TAG=${CI_COMMIT_SHORT_SHA} docker compose pull
+      IMAGE_TAG=${CI_COMMIT_SHORT_SHA} docker compose up -d
       EOF
-      && cd ~/app
-      && IMAGE_TAG=$CI_COMMIT_SHORT_SHA docker compose pull
-      && IMAGE_TAG=$CI_COMMIT_SHORT_SHA docker compose up -d"
