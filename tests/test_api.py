@@ -11,12 +11,12 @@ def client():
 
 
 def test_chat_uses_mocked_ai(client):
-    with patch("api.generate_reply", return_value="mocked reply") as mock_ai:
+    with patch("api.run_agent", return_value="mocked reply") as mock_ai:
         response = client.post("/chat", json={"message": "hello"})
 
     assert response.status_code == 200
-    assert response.get_json()["reply"] == "mocked reply"
-    mock_ai.assert_called_once()
+    assert response.get_json() == {"reply": "mocked reply"}
+    mock_ai.assert_called_once_with("hello")
 
 
 def test_chat_rejects_empty_payload(client):
