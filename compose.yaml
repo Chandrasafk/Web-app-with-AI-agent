@@ -1,5 +1,6 @@
 services:
   taskmanager:
+    image: ${DOCKERHUB_USERNAME}/taskmanager:${IMAGE_TAG:-latest}
     build: .
     command: ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "2", "--timeout", "120", "app:app"]
     environment:
@@ -8,6 +9,7 @@ services:
       - DB_PASSWORD=${DB_PASSWORD}
 
   agent:
+    image: ${DOCKERHUB_USERNAME}/taskmanager-agent:${IMAGE_TAG:-latest}
     build: .
     environment:
       - GEMINI_API_KEY=${GEMINI_API_KEY}
@@ -18,11 +20,12 @@ services:
       - taskmanager
 
   nginx:
+    image: ${DOCKERHUB_USERNAME}/taskmanager-nginx:${IMAGE_TAG:-latest}
     build: ./nginx/
     ports:
       - "80:80"
     depends_on:
       taskmanager:
-          condition: service_started
+        condition: service_started
       agent:
-          condition: service_started
+        condition: service_started
