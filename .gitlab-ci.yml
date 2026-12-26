@@ -1,0 +1,12 @@
+stages:
+  - lint
+  - test
+  - build
+  - deploy
+
+flake8:
+  stage: lint
+  image: python:3.12-slim
+  script:
+    - pip install --no-cache-dir -r requirements-dev.txt
+    - flake8 app.py tests/
