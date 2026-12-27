@@ -3,10 +3,7 @@
 A containerized Flask task management web application paired with a Gemini-powered '/chat' agent API, fronted by Nginx, backed by AWS RDS (MySQL), provisioned with Terraform, and delivered via a 4-stage GitLab CI/CD pipeline.
 
 **Workflow** -
-Client / curl
-      │
-      ▼ :80
-    nginx  (Reverse proxy)
+Client / curl -> :80 nginx (Reverse proxy)
       ├── /      ──►  taskmanager (Flask app:app :8000) ──► AWS RDS (MySQL via PyMySQL)
       └── /chat  ──►  agent       (Flask api:app :8001) ──► Gemini API + FLASK_BASE_URL
 
