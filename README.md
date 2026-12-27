@@ -1,93 +1,68 @@
-# TaskManagerWithAgenticAI
+**AI Powered Task Manager Web App project** -
 
+A containerized Flask task management web application paired with a Gemini-powered '/chat' agent API, fronted by Nginx, backed by AWS RDS (MySQL), provisioned with Terraform, and delivered via a 4-stage GitLab CI/CD pipeline.
 
+**Workflow** -
+Client / curl
+      │
+      ▼ :80
+    nginx  (Reverse proxy)
+      ├── /      ──►  taskmanager (Flask app:app :8000) ──► AWS RDS (MySQL via PyMySQL)
+      └── /chat  ──►  agent       (Flask api:app :8001) ──► Gemini API + FLASK_BASE_URL
 
-## Getting started
+**Services** -
+1. nginx: Exposes port 80 and routes / to taskmanager and /chat to agent.
+2. taskmanager: Flask application (app:app on port 8000) handling task CRUD and MySQL persistence via PyMySQL.
+3. agent: Flask API (api:app on port 8001, /health and /chat) wrapping run_agent from agent and calling FLASK_BASE_URL (http://taskmanager:8000) when bridging task operations.
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+Registry & Tagging: Images are built and pushed to Docker Hub using ${DOCKERHUB_USERNAME}/<repo>:${IMAGE_TAG:-latest}, with CI deploying commit-SHA tags ($CI_COMMIT_SHORT_SHA).
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+**Tech Stack** -
+Backend & API: Python, Flask, PyMySQL
+AI Layer: Gemini API (GEMINI_API_KEY, GEMINI_MODEL), custom Python run_agent tool-calling service
+Reverse Proxy & Containers: Nginx, Docker, Docker Compose (compose.yaml), Docker Hub
+CI/CD & Testing: GitLab CI/CD (.gitlab-ci.yml), flake8 (.flake8, max-line-length = 120), pytest with mocked AI calls (requirements-dev.txt), docker:29-dind, Alpine SSH/SCP deploy
+Cloud & IaC: Terraform, AWS EC2, AWS RDS (MySQL)
 
-## Add your files
+**GitLab CI/CD Pipeline** -
+1. lint: Runs flake8 against .flake8.
+2. test: Runs pytest with mocked AI calls (no live Gemini requests).
+3. build: Builds and pushes Docker images to Docker Hub via docker:29-dind using masked/protected CI/CD variables (DOCKERHUB_USERNAME, DOCKERHUB_TOKEN).
+4. deploy (deploy_ec2): Uses Alpine SSH/SCP with file-based $EC2_SSH_KEY to copy compose.yaml, write ~/app/.env (umask 077) from CI/CD variables (GEMINI_API_KEY, GEMINI_MODEL, FLASK_BASE_URL, DB_HOST, DB_USER, DB_PASSWORD), pull $CI_COMMIT_SHORT_SHA, and run docker compose up -d.
 
-* [Create](https://docs.gitlab.com/user/project/repository/web_editor/#create-a-file) or [upload](https://docs.gitlab.com/user/project/repository/web_editor/#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+Required GitLab CI/CD variables: DOCKERHUB_USERNAME, DOCKERHUB_TOKEN, GEMINI_API_KEY, GEMINI_MODEL, FLASK_BASE_URL, DB_HOST, DB_USER, DB_PASSWORD, EC2_HOST, EC2_SSH_KEY.
 
-```
-cd existing_repo
-git remote add origin https://gitlab.com/my-group2333949/taskmanagerwithagenticai.git
-git branch -M main
-git push -uf origin main
-```
+**Interacting with the app** -
+# Check web UI
+curl -i http://<EC2_PUBLIC_IP>/
 
-## Integrate with your tools
+# Chat with the agent
+curl -X POST http://<EC2_PUBLIC_IP>/chat \
+  -H "Content-Type: application/json" \
+  -d '{"message": "List my tasks"}'
 
-* [Set up project integrations](https://gitlab.com/my-group2333949/taskmanagerwithagenticai/-/settings/integrations)
+**Booting up the application** -
+1. Provision Amazon Linux EC2, MySQL RDS in AWS via terraform plan, apply.
+2. Keep ready an API key from Gemini AI studio, DockerHub credentials.
+3. Update the EC2_HOST, DB_HOST CI/CD variables in GitLab after EC2, RDS are up and running. Also update GEMINI_MODEL=gemini-3.5-flash-lite and FLASK_BASE_URL=http://taskmanager:8000 CI/CD variables.
+4. SSH to the instance and download MariaDB CLI Client so a new database can be created along with a table. Below are the queries -
+   sudo dnf install -y mariadb105
+   mysql --version
+   mysql -h <YOUR_RDS_ENDPOINT> -P 3306 -u <DB_USER> -p
+   CREATE DATABASE IF NOT EXISTS taskmanager;
+   USE taskmanager;
+   CREATE TABLE IF NOT EXISTS tasks (
+   id INT AUTO_INCREMENT PRIMARY KEY,
+   title VARCHAR(255) NOT NULL);
+   SHOW TABLES;
+   DESCRIBE tasks;
+   EXIT;
+5. Run the CI/CD pipeline to bring up the application(deploy_ec2 job is run manually)
 
-## Collaborate with your team
+**Teardown** -
+# On EC2
+cd ~/app && docker compose down -v
 
-* [Invite team members and collaborators](https://docs.gitlab.com/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/user/project/merge_requests/creating_merge_requests/)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/user/project/issues/managing_issues/#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
-
-## Test and Deploy
-
-Use the built-in continuous integration in GitLab.
-
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/topics/autodevops/requirements/)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
-
-***
-
-# Editing this README
-
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
-
-## Suggestions for a good README
-
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
-
-## Name
-Choose a self-explaining name for your project.
-
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
-
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
-
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
-
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
-
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
-
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+# Locally (Terraform directory)
+terraform plan -destroy
+terraform destroy
