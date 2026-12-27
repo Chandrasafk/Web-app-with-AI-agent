@@ -1,3 +1,8 @@
 terraform.tfvars
 *.tfstate*
 .terraform/
+__pycache__/
+*.py[cod]
+.env
+*.pem
+.venv/
